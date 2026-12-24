@@ -112,9 +112,15 @@ impl FlowWM {
                 .unwrap_or(false);
 
         if fresh_float {
-            let float_rect = self.centered_float_rect(WindowId(hwnd));
-            let float_actual = self.register_float(WindowId(hwnd), float_rect);
-            self.animate_workspaces(&[(float_actual, 0)]);
+            let hwnd_handle = HWND(hwnd as *mut _);
+            if !registry_win32::is_zoomed(hwnd_handle) {
+                let float_rect = self
+                    .registry
+                    .get_window(hwnd_handle)
+                    .map(|w| w.pre_manage_rect)
+                    .unwrap_or_else(|| self.centered_float_rect(WindowId(hwnd)));
+                let _ = self.register_float(WindowId(hwnd), float_rect);
+            }
             self.reconcile_new_window_focus(hwnd);
         }
 
